@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thiên Hà Rực Rỡ</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #000; font-family: Arial, sans-serif; }
+        
+        #music-hint {
+            position: fixed;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #fff;
+            background: rgba(0,0,0,0.5);
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            opacity: 0.8;
+            transition: opacity 1s ease;
+            z-index: 998;
+        }
+
+        /* ===== CSS CHO NÚT CHUYỂN TRANG ===== */
+        .next-page-link {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 999; /* Quan trọng: để nút nổi lên trên cùng */
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: bold;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(5px);
+            transition: background-color 0.3s ease;
+        }
+
+        .next-page-link:hover {
+            background-color: rgba(255, 255, 255, 0.4);
+        }
+        /* ==================================== */
+
+    </style>
+</head>
+<body>
+    <div id="music-hint">🔊 Nhấn chuột để bật nhạc vũ trụ</div>
+
+    <a href="thongtin.html" class="next-page-link">Thông Tin Tác Giả 👤</a>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        // --- TOÀN BỘ CODE JAVASCRIPT CỦA BẠN ĐƯỢC GIỮ NGUYÊN ---
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // 1. Cài đặt cơ bản
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
+        camera.position.set(0, 15, 40);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 0.3;
+
+        // 2. NGUỒN SÁNG
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.1);
+        scene.add(ambientLight);
+
+        const lights = [
+            [0x00ff00, [0, 10, 20]],
+            [0x0000ff, [-20, 5, -15]],
+            [0x8A2BE2, [20, -5, -10]],
+            [0xFF8C00, [5, 0, -25]]
+        ];
+        lights.forEach(([color, pos]) => {
+            const light = new THREE.PointLight(color, 3, 100);
+            light.position.set(...pos);
+            scene.add(light);
+        });
+
+        // 3. NGÔI SAO TRUNG TÂM
+        const starGeometry = new THREE.SphereGeometry(4, 32, 32);
+        const starMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const centralStar = new THREE.Mesh(starGeometry, starMaterial);
+        scene.add(centralStar);
+
+        const spriteMaterial = new THREE.SpriteMaterial({
+            map: new THREE.CanvasTexture(generateSprite()),
+            blending: THREE.AdditiveBlending,
+            color: 0xffff00,
+            transparent: true,
+            opacity: 0.7
+        });
+        const starGlow = new THREE.Sprite(spriteMaterial);
+        starGlow.scale.set(20, 20, 1.0);
+        centralStar.add(starGlow);
+
+        // 4. HÀNH TINH
+        const textureLoader = new THREE.TextureLoader();
+        const planetTexture = textureLoader.load('1.jpg');
+        const planet = new THREE.Mesh(
+            new THREE.SphereGeometry(2, 32, 32),
+            new THREE.MeshStandardMaterial({ map: planetTexture, roughness: 0.3, metalness: 0.8 })
+        );
+        planet.position.set(10, 0, 0);
+        scene.add(planet);
+
+        const ring = new THREE.Mesh(
+            new THREE.RingGeometry(2.5, 3.5, 64),
+            new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.5 })
+        );
+        ring.rotation.x = Math.PI * 0.5;
+        planet.add(ring);
+
+        // 5. CÁC HẠT THIÊN HÀ
+        const particlesGeometry = new THREE.BufferGeometry();
+        const particleCount = 5000;
+        const posArray = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const radius = 8 + Math.random() * 25;
+            const yPos = (Math.random() - 0.5) * 8;
+            posArray[i * 3] = Math.cos(angle) * radius;
+            posArray[i * 3 + 1] = yPos;
+            posArray[i * 3 + 2] = Math.sin(angle) * radius;
+        }
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+
+        const particleTexture = textureLoader.load('1.jpg');
+        const particlesMaterial = new THREE.PointsMaterial({
+            size: 0.8,
+            map: particleTexture,
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+        const galaxyParticles = new THREE.Points(particlesGeometry, particlesMaterial);
+        scene.add(galaxyParticles);
+
+        // 6. BẦU TRỜI
+        const starfieldGeometry = new THREE.BufferGeometry();
+        const starfieldMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.1 });
+        const starVertices = [];
+        for (let i = 0; i < 20000; i++) {
+            starVertices.push((Math.random() - 0.5) * 2000, (Math.random() - 0.5) * 2000, (Math.random() - 0.5) * 2000);
+        }
+        starfieldGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starVertices, 3));
+        scene.add(new THREE.Points(starfieldGeometry, starfieldMaterial));
+
+        function generateSprite() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+            g.addColorStop(0, 'rgba(255,255,255,1)');
+            g.addColorStop(0.2, 'rgba(255,255,255,0.7)');
+            g.addColorStop(0.4, 'rgba(255,255,255,0.3)');
+            g.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 128, 128);
+            return canvas;
+        }
+
+        // 7. ÂM THANH NỀN 🎵
+        const listener = new THREE.AudioListener();
+        camera.add(listener);
+        const sound = new THREE.Audio(listener);
+        const audioLoader = new THREE.AudioLoader();
+        audioLoader.load('5.mp3', buffer => {
+            sound.setBuffer(buffer);
+            sound.setLoop(true);
+            sound.setVolume(0.6);
+        });
+
+        document.addEventListener('click', () => {
+            if (!sound.isPlaying) {
+                sound.play();
+                const hint = document.getElementById('music-hint');
+                hint.style.opacity = 0;
+                setTimeout(() => hint.remove(), 1000);
+            }
+        });
+
+        // 8. ANIMATION
+        const clock = new THREE.Clock();
+        function animate() {
+            const elapsed = clock.getElapsedTime();
+            galaxyParticles.rotation.y = elapsed * 0.1;
+            planet.position.x = Math.cos(elapsed * 0.2) * 10;
+            planet.position.z = Math.sin(elapsed * 0.2) * 10;
+            planet.rotation.y += 0.005;
+            controls.update();
+            renderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // Responsive
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
